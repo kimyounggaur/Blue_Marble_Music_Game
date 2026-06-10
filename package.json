@@ -1,0 +1,9 @@
+{
+  "name": "blue-marble-music-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A single-file Music Marble board game for learning music theory.",
+  "scripts": {
+    "test": "node --test tests/music-marble.test.mjs"
+  }
+}
