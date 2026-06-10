@@ -1,0 +1,2165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MUSIC MARBLE - 음악이론 보드게임</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202f;
+      --muted: #667085;
+      --paper: #fffaf0;
+      --panel: #ffffff;
+      --panel-2: #f4f7fb;
+      --line: #d7dde8;
+      --blue: #1d6fd6;
+      --cyan: #1ca4ce;
+      --green: #2a9d57;
+      --gold: #d89d13;
+      --orange: #df7c20;
+      --red: #d9483e;
+      --purple: #8053c6;
+      --shadow: 0 18px 42px rgba(26, 41, 68, 0.16);
+      --tile-size: minmax(66px, 1fr);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Segoe UI", "Noto Sans KR", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(41, 124, 196, 0.12), rgba(232, 183, 63, 0.12)),
+        radial-gradient(circle at top left, rgba(51, 168, 111, 0.14), transparent 36rem),
+        #edf2f7;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .app-shell {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+    }
+
+    .game-header {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow);
+      border-radius: 8px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #17202f;
+      color: #f6c343;
+      font-weight: 900;
+      font-size: 1.3rem;
+      box-shadow: inset 0 -4px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: #25324a;
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 8px 16px rgba(37, 50, 74, 0.18);
+    }
+
+    .btn.primary {
+      background: #d9483e;
+    }
+
+    .btn.gold {
+      background: #c7860a;
+    }
+
+    .btn.ghost {
+      background: #edf1f7;
+      color: #25324a;
+      box-shadow: none;
+      border: 1px solid #d7dde8;
+    }
+
+    #setup {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(130px, 1fr)) auto;
+      align-items: end;
+      gap: 12px;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .field input,
+    .field select {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 0 10px;
+      color: var(--ink);
+    }
+
+    .game-layout {
+      grid-column: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .board-stage {
+      min-width: 0;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(230, 236, 246, 0.92)),
+        #fff;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .board-shell {
+      position: relative;
+      width: min(100%, 880px);
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+      transform: perspective(1000px) rotateX(5deg);
+      transform-origin: center;
+    }
+
+    #board {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(9, var(--tile-size));
+      grid-template-rows: repeat(9, var(--tile-size));
+      gap: 5px;
+      padding: 8px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(80, 109, 144, 0.28), rgba(255, 255, 255, 0.54)),
+        #aebccd;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), inset 0 -8px 20px rgba(29, 42, 60, 0.16);
+    }
+
+    .tile {
+      --tile-accent: #73808f;
+      position: relative;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      align-items: stretch;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(22, 34, 51, 0.24);
+      background: #fff;
+      color: var(--ink);
+      overflow: hidden;
+      box-shadow: 0 6px 12px rgba(24, 39, 64, 0.16);
+      transition: transform 130ms ease, box-shadow 130ms ease, outline-color 130ms ease;
+    }
+
+    .tile:hover,
+    .tile:focus-visible {
+      transform: translateY(-2px);
+      outline: 3px solid rgba(29, 111, 214, 0.35);
+      box-shadow: 0 10px 18px rgba(24, 39, 64, 0.22);
+      z-index: 4;
+    }
+
+    .tile .stripe {
+      height: 10px;
+      background: var(--tile-accent);
+    }
+
+    .tile .tile-main {
+      display: grid;
+      place-items: center;
+      padding: 4px;
+      min-width: 0;
+    }
+
+    .tile .tile-name {
+      max-width: 100%;
+      font-weight: 900;
+      font-size: 0.72rem;
+      line-height: 1.16;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .tile .tile-meta {
+      min-height: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px 4px;
+      font-size: 0.64rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    .tile.corner {
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(242, 223, 166, 0.76)),
+        #fff8d9;
+    }
+
+    .tile.card-tile {
+      background:
+        linear-gradient(135deg, #fef8df, #fff);
+    }
+
+    .tile.special {
+      color: #fff;
+      background: #29364d;
+    }
+
+    .tile.special .tile-meta,
+    .tile.special .stripe {
+      background: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .tile[data-line="L1"] { --tile-accent: var(--purple); }
+    .tile[data-line="L2"] { --tile-accent: var(--cyan); }
+    .tile[data-line="L3"] { --tile-accent: var(--green); }
+    .tile[data-line="L4"] { --tile-accent: var(--gold); }
+    .tile[data-line="L5"] { --tile-accent: var(--orange); }
+    .tile[data-line="L6"] { --tile-accent: var(--red); }
+    .tile[data-line="L7"] { --tile-accent: var(--blue); }
+
+    .tile[data-owner="0"] { box-shadow: inset 0 0 0 3px #e84a5f, 0 6px 12px rgba(24, 39, 64, 0.16); }
+    .tile[data-owner="1"] { box-shadow: inset 0 0 0 3px #1e9bd7, 0 6px 12px rgba(24, 39, 64, 0.16); }
+    .tile[data-owner="2"] { box-shadow: inset 0 0 0 3px #2ba84a, 0 6px 12px rgba(24, 39, 64, 0.16); }
+    .tile[data-owner="3"] { box-shadow: inset 0 0 0 3px #c88a05, 0 6px 12px rgba(24, 39, 64, 0.16); }
+
+    .tokens {
+      position: absolute;
+      right: 4px;
+      bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 2px;
+      max-width: 42px;
+      pointer-events: none;
+    }
+
+    .token {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+
+    .token.p0 { background: #e84a5f; }
+    .token.p1 { background: #1e9bd7; }
+    .token.p2 { background: #2ba84a; }
+    .token.p3 { background: #c88a05; }
+
+    #centerPanel {
+      position: absolute;
+      inset: 27%;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 250, 240, 0.94), rgba(233, 239, 248, 0.96)),
+        #fff;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(23, 32, 47, 0.06), 0 12px 28px rgba(29, 42, 60, 0.16);
+      z-index: 3;
+    }
+
+    .center-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .center-title h2 {
+      font-size: 1rem;
+    }
+
+    .turn-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #25324a;
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .dice-area {
+      display: grid;
+      place-items: center;
+      gap: 10px;
+      text-align: center;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .dice {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .die {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #fff;
+      border: 2px solid #25324a;
+      font-size: 1.3rem;
+      font-weight: 900;
+      box-shadow: 0 6px 10px rgba(37, 50, 74, 0.16);
+    }
+
+    .meter {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .beat {
+      height: 9px;
+      border-radius: 999px;
+      background: #d8dee9;
+    }
+
+    .beat.active {
+      background: #d9483e;
+    }
+
+    .side-stack {
+      grid-column: 2;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 42px;
+      padding: 10px 12px;
+      background: #25324a;
+      color: #fff;
+    }
+
+    .panel-header h2,
+    .panel-header h3 {
+      font-size: 0.96rem;
+    }
+
+    .panel-body {
+      padding: 12px;
+    }
+
+    #playersPanel {
+      grid-column: 2;
+      display: grid;
+      gap: 10px;
+    }
+
+    .player-card {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(23, 32, 47, 0.08);
+    }
+
+    .player-card.active {
+      outline: 3px solid rgba(217, 72, 62, 0.28);
+    }
+
+    .player-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 900;
+    }
+
+    .player-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat {
+      padding: 7px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      text-align: center;
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 0.86rem;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    #tileInspector,
+    #actionPanel,
+    #eventLog {
+      grid-column: 1 / -1;
+    }
+
+    .inspector-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .tag-row,
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      min-height: 26px;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #edf1f7;
+      color: #25324a;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .log-list {
+      display: grid;
+      gap: 7px;
+      max-height: 210px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      padding: 8px;
+      border-radius: 8px;
+      background: #f7f9fc;
+      border: 1px solid #e4e9f1;
+      font-size: 0.82rem;
+      line-height: 1.38;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(16, 24, 40, 0.48);
+      z-index: 20;
+    }
+
+    .modal.open {
+      display: grid;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: min(720px, 92vh);
+      overflow: auto;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 28px 80px rgba(16, 24, 40, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .modal-card header {
+      padding: 16px;
+      background: #25324a;
+      color: #fff;
+    }
+
+    .modal-card .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .choice-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .choice-grid button {
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f2f5f9;
+      color: var(--ink);
+      text-align: left;
+      border: 1px solid #dce3ee;
+      font-weight: 800;
+    }
+
+    .choice-grid button.correct {
+      background: #e8f7ed;
+      border-color: #2a9d57;
+    }
+
+    .choice-grid button.wrong {
+      background: #fff0ed;
+      border-color: #d9483e;
+    }
+
+    .card-preview {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, #fff7d4, #ffffff 65%),
+        #fff;
+      border: 1px solid #ead48d;
+    }
+
+    .card-preview b {
+      font-size: 1.1rem;
+    }
+
+    .asset-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1180px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .game-layout,
+      .side-stack,
+      #playersPanel {
+        grid-column: 1;
+      }
+
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app-shell {
+        padding: 10px;
+      }
+
+      .game-header,
+      #setup {
+        grid-template-columns: 1fr;
+      }
+
+      .header-actions {
+        justify-content: stretch;
+      }
+
+      .header-actions .btn,
+      #setup .btn {
+        width: 100%;
+      }
+
+      .board-stage {
+        padding: 8px;
+        overflow: auto;
+      }
+
+      .board-shell {
+        width: 720px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="game-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">MM</div>
+        <div>
+          <h1>MUSIC MARBLE</h1>
+          <p class="subtitle">음악이론 기호가 곧 이동, 건설, 통행료, 독점 룰이 되는 학습용 보드게임</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn ghost" id="quickRules" type="button">규칙</button>
+        <button class="btn ghost" id="resetGame" type="button">새 게임</button>
+      </div>
+    </header>
+
+    <section id="setup" aria-label="게임 설정">
+      <div class="field">
+        <label for="playerCount">플레이어</label>
+        <select id="playerCount">
+          <option value="2">2명</option>
+          <option value="3">3명</option>
+          <option value="4" selected>4명</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="botCount">AI봇</label>
+        <select id="botCount">
+          <option value="0">0명</option>
+          <option value="1">1명</option>
+          <option value="2" selected>2명</option>
+          <option value="3">3명</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="turnLimit">턴 종료</label>
+        <select id="turnLimit">
+          <option value="10">10턴</option>
+          <option value="20">20턴</option>
+          <option value="30" selected>30턴</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="seedInput">시드</label>
+        <input id="seedInput" type="number" value="20260610" min="1">
+      </div>
+      <button class="btn primary" id="startGame" type="button">게임 시작</button>
+    </section>
+
+    <section class="game-layout">
+      <div class="board-stage">
+        <div class="board-shell" aria-label="뮤직 마블 보드">
+          <div id="board"></div>
+          <section id="centerPanel" aria-label="턴 상태">
+            <div class="center-title">
+              <h2 id="currentPlayerName">대기 중</h2>
+              <span class="turn-pill" id="turnPill">1마디 1박</span>
+            </div>
+            <div class="dice-area">
+              <div class="dice" aria-label="주사위">
+                <div class="die" id="dieA">-</div>
+                <div class="die" id="dieB">-</div>
+              </div>
+              <button class="btn primary" id="rollButton" type="button">주사위 굴리기</button>
+              <button class="btn ghost" id="endTurnButton" type="button">턴 넘기기</button>
+            </div>
+            <div>
+              <p class="asset-note">4턴이 한 마디입니다. 더블은 한 번 더, 3연속 더블은 페르마타 섬으로 이동합니다.</p>
+              <div class="meter" id="beatMeter" aria-hidden="true"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>플레이어</h2>
+            <span id="winnerBadge"></span>
+          </div>
+          <div class="panel-body" id="playersPanel"></div>
+        </section>
+        <section class="panel" id="tileInspector">
+          <div class="panel-header">
+            <h3>칸 정보</h3>
+            <span class="tag" id="tileNumber">#0</span>
+          </div>
+          <div class="panel-body inspector-grid" id="inspectorBody"></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel" id="actionPanel">
+      <div class="panel-header">
+        <h2>액션</h2>
+        <span class="tag" id="phaseLabel">준비</span>
+      </div>
+      <div class="panel-body" id="actionBody"></div>
+    </section>
+
+    <section class="panel" id="eventLog">
+      <div class="panel-header">
+        <h2>연주 기록</h2>
+        <span class="tag">학습 로그</span>
+      </div>
+      <div class="panel-body">
+        <div class="log-list" id="logList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <header>
+        <h2 id="modalTitle">알림</h2>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script id="music-marble-engine">
+  (function attachMusicMarble(global) {
+    "use strict";
+
+    const START_CASH = 100;
+    const START_PASS_SALARY = 20;
+    const START_EXACT_SALARY = 30;
+    const BOARD_SIZE = 32;
+    const PLAYER_COLORS = ["#e84a5f", "#1e9bd7", "#2ba84a", "#c88a05"];
+    const PLAYER_NAMES = ["빨강 지휘자", "파랑 연주자", "초록 작곡가", "금빛 평론가"];
+    const BUILDINGS = [
+      { name: "땅", cost: 0, rent: 0.5 },
+      { name: "별장", cost: 0.5, rent: 1.5 },
+      { name: "빌딩", cost: 1, rent: 4 },
+      { name: "호텔", cost: 1.5, rent: 9 },
+      { name: "랜드마크", cost: 2, rent: 20 },
+    ];
+    const LINE_NAMES = {
+      L1: "음이름·계이름",
+      L2: "음표·쉼표",
+      L3: "박자·리듬",
+      L4: "셈여림·빠르기",
+      L5: "음정",
+      L6: "스케일·조성",
+      L7: "코드·화성",
+    };
+
+    const BOARD = [
+      { id: 0, name: "출발 𝄆", type: "start", kind: "corner", summary: "겹세로줄과 시작 도돌이표", lesson: "출발점을 통과하면 20만₥, 정확히 도착하면 30만₥를 받는다." },
+      { id: 1, name: "도 (C)", type: "property", line: "L1", price: 6, lesson: "계이름 도는 영어 음이름 C, 우리말 음이름 다에 대응한다." },
+      { id: 2, name: "레 (D)", type: "property", line: "L1", price: 6, lesson: "레는 D이며 도에서 한 음 위로 진행한다." },
+      { id: 3, name: "황금음표 ♪", type: "card", lesson: "악보 기호 카드 한 장을 뽑아 그 의미대로 이동하거나 효과를 얻는다." },
+      { id: 4, name: "미 (E)", type: "property", line: "L1", price: 8, lesson: "미와 파 사이는 반음이다." },
+      { id: 5, name: "4분음표 ♩", type: "property", line: "L2", price: 10, lesson: "4분음표는 보통 1박으로 센다." },
+      { id: 6, name: "8분음표 ♪", type: "property", line: "L2", price: 10, lesson: "8분음표는 4분음표의 절반 길이다." },
+      { id: 7, name: "온음표 𝅝", type: "property", line: "L2", price: 12, lesson: "온음표는 4박, 온쉼표는 한 마디 전체 쉼을 뜻한다." },
+      { id: 8, name: "페르마타 섬 𝄐", type: "stop", kind: "corner", lesson: "페르마타처럼 멈춰 3턴을 쉰다. 더블이나 해제권으로 탈출한다." },
+      { id: 9, name: "4/4박자", type: "property", line: "L3", price: 14, mark: "𝄋", lesson: "4/4박자는 한 마디가 4분음표 네 개 분량이다. D.S. 카드의 세뇨 목적지다." },
+      { id: 10, name: "3/4박자", type: "property", line: "L3", price: 14, lesson: "3/4박자는 한 마디가 4분음표 세 개 분량이다." },
+      { id: 11, name: "황금음표 ♪", type: "card", lesson: "카드에는 효과와 한 줄 음악 해설이 함께 적혀 있다." },
+      { id: 12, name: "6/8박자", type: "property", line: "L3", price: 16, lesson: "6/8박자는 보통 큰 두 박으로 느끼는 겹박자다." },
+      { id: 13, name: "옥타브 UP 8va", type: "warp", effect: "octaveUp", steps: 8, lesson: "8va는 한 옥타브 위로 연주하라는 뜻이다. 즉시 8칸 전진한다." },
+      { id: 14, name: "피아노 p", type: "property", line: "L4", price: 18, lesson: "p는 piano, 여리게 연주하라는 셈여림표다." },
+      { id: 15, name: "포르테 f", type: "property", line: "L4", price: 20, lesson: "f는 forte, 세게 연주하라는 셈여림표다." },
+      { id: 16, name: "그랜드 콘서트홀", type: "concert", kind: "corner", lesson: "내 칸 하나를 ff처럼 표시해 다음 통행료를 한 번 더 세게 만든다." },
+      { id: 17, name: "알레그로", type: "property", line: "L4", price: 22, lesson: "알레그로는 빠르게 연주하라는 빠르기말이다." },
+      { id: 18, name: "장3도", type: "property", line: "L5", price: 24, lesson: "장3도는 반음 4개 거리이며 메이저 코드의 성격을 만든다." },
+      { id: 19, name: "황금음표 ♪", type: "card", lesson: "음악 기호의 의미가 곧 카드 효과가 된다." },
+      { id: 20, name: "완전5도", type: "property", line: "L5", price: 26, lesson: "완전5도는 반음 7개 거리로 안정감이 강하다." },
+      { id: 21, name: "완전8도", type: "property", line: "L5", price: 28, lesson: "완전8도는 옥타브, 반음 12개 거리다." },
+      { id: 22, name: "음악저작권협회", type: "tax", lesson: "보유 현금의 10%를 저작권료로 납부한다." },
+      { id: 23, name: "다장조 스케일", type: "property", line: "L6", price: 30, lesson: "다장조의 으뜸음은 C이며 조표가 없다." },
+      { id: 24, name: "월드 투어", type: "tour", kind: "corner", lesson: "다음 턴 원하는 칸으로 이동한다." },
+      { id: 25, name: "가단조 스케일", type: "property", line: "L6", price: 32, lesson: "가단조는 다장조의 나란한조다." },
+      { id: 26, name: "펜타토닉", type: "property", line: "L6", price: 34, lesson: "펜타토닉은 다섯 음으로 구성된 음계다." },
+      { id: 27, name: "황금음표 ♪", type: "card", lesson: "이동, 쉼, 셈여림, 임시표 카드가 섞여 있다." },
+      { id: 28, name: "C 코드 (I)", type: "property", line: "L7", price: 38, mark: "⊕", lesson: "C 코드는 다장조의 토닉이다. To Coda 카드의 목적지다." },
+      { id: 29, name: "F 코드 (IV)", type: "property", line: "L7", price: 40, lesson: "F 코드는 다장조의 서브도미넌트다." },
+      { id: 30, name: "다카포 D.C.", type: "warp", effect: "dc", lesson: "D.C.는 곡의 처음으로 돌아가라는 뜻이다. 출발점으로 이동하고 월급을 받는다." },
+      { id: 31, name: "G7 코드 (V7)", type: "property", line: "L7", price: 45, lesson: "G7은 다장조의 도미넌트 세븐으로 V7-I 종지를 만든다." },
+    ].map((tile) => ({ kind: tile.kind || "edge", ...tile }));
+
+    const CARDS = [
+      { id: 1, title: "달세뇨 D.S.", text: "𝄋 각인 칸으로 이동", lesson: "세뇨로 돌아가 연주하라.", effect: { type: "moveTo", target: 9 } },
+      { id: 2, title: "투 코다 To Coda ⊕", text: "⊕ 각인 칸으로 이동", lesson: "중간을 건너뛰고 종결부로 간다.", effect: { type: "moveTo", target: 28 } },
+      { id: 3, title: "다카포 D.C.", text: "출발점으로 이동하고 월급", lesson: "곡의 처음으로 돌아가라.", effect: { type: "moveToStart" } },
+      { id: 4, title: "옥타브 업 8va", text: "+8칸", lesson: "한 옥타브 위로.", effect: { type: "moveBy", steps: 8 } },
+      { id: 5, title: "옥타브 다운 8vb", text: "-8칸", lesson: "한 옥타브 아래로.", effect: { type: "moveBy", steps: -8 } },
+      { id: 6, title: "완전5도 도약", text: "+5칸", lesson: "도에서 솔까지, 안정적인 도약.", effect: { type: "moveBy", steps: 5 } },
+      { id: 7, title: "장3도 도약", text: "+3칸", lesson: "도에서 미까지, 메이저 코드의 뼈대.", effect: { type: "moveBy", steps: 3 } },
+      { id: 8, title: "샵 ♯", text: "+1칸", lesson: "반음을 올린다.", effect: { type: "moveBy", steps: 1 } },
+      { id: 9, title: "플랫 ♭", text: "-1칸", lesson: "반음을 내린다.", effect: { type: "moveBy", steps: -1 } },
+      { id: 10, title: "제자리표 ♮", text: "나쁜 효과 해제", lesson: "임시표 효과를 원래대로 돌린다.", effect: { type: "clearBad" } },
+      { id: 11, title: "붙임줄 Tie", text: "다음 턴 주사위 2회 합산", lesson: "두 음의 길이를 하나로 잇는다.", effect: { type: "doubleMove" } },
+      { id: 12, title: "셋잇단음표", text: "주사위 3개 중 2개 선택", lesson: "한 박을 셋으로 나눈다.", effect: { type: "triplet" } },
+      { id: 13, title: "프레스토", text: "이번 주사위 합 +3", lesson: "매우 빠르게.", effect: { type: "diceBonus", value: 3 } },
+      { id: 14, title: "라르고", text: "상대 1명 다음 주사위 -3", lesson: "매우 느리게.", effect: { type: "slowOpponent", value: -3 } },
+      { id: 15, title: "포르티시모 ff", text: "내 칸 1곳 다음 징수 x2", lesson: "매우 세게.", effect: { type: "concertRent" } },
+      { id: 16, title: "피아니시모 pp", text: "다음 통행료 x1/4", lesson: "매우 여리게.", effect: { type: "rentDiscount", value: 0.25 } },
+      { id: 17, title: "스타카토", text: "다음 상대 칸 통행료 면제 통과", lesson: "짧게 끊어서 콕 찍고 통과한다.", effect: { type: "staccato" } },
+      { id: 18, title: "피네 Fine", text: "통행료 1회 완전 면제권", lesson: "여기서 곡이 끝난다.", effect: { type: "finePass" } },
+      { id: 19, title: "다중쉼표 𝄺", text: "2턴 휴식", lesson: "두 마디를 통째로 쉰다.", effect: { type: "restTurns", value: 2 } },
+      { id: 20, title: "페르마타 해제권", text: "페르마타 섬 탈출권", lesson: "늘임을 끝내고 다음으로 간다.", effect: { type: "fermataPass" } },
+      { id: 21, title: "콩쿠르 대상", text: "+20만₥", lesson: "상금.", effect: { type: "cash", amount: 20 } },
+      { id: 22, title: "악기 수리비", text: "-10만₥", lesson: "지출.", effect: { type: "cash", amount: -10 } },
+      { id: 23, title: "저작권료 정산", text: "보유 칸 1곳당 +3만₥", lesson: "인세 수입.", effect: { type: "royalty", amount: 3 } },
+      { id: 24, title: "크레셴도", text: "다음 출발 월급 x2", lesson: "점점 크게.", effect: { type: "salaryBoost" } },
+    ];
+
+    const QUIZ_BANK = {
+      L1: {
+        1: [
+          ["계이름 '도'의 영어 음이름은?", ["C", "D", "E", "F"], 0, "도는 C, 우리말 음이름으로는 다에 해당한다."],
+          ["계이름 '레'의 영어 음이름은?", ["A", "B", "D", "G"], 2, "레는 영어 음이름 D다."],
+          ["미와 파 사이는?", ["온음", "반음", "완전5도", "옥타브"], 1, "건반에서 미와 파, 시와 도 사이는 반음이다."],
+        ],
+        2: [
+          ["우리말 음이름 '다'는 영어로?", ["C", "E", "F", "A"], 0, "다-라-마-바-사-가-나 = C-D-E-F-G-A-B."],
+          ["높은음자리표에서 둘째 줄 음은?", ["도", "레", "미", "솔"], 3, "높은음자리표의 둘째 줄은 G, 계이름 솔이다."],
+          ["낮은음자리표에서 넷째 줄 음은?", ["파", "솔", "라", "도"], 0, "낮은음자리표의 넷째 줄은 F다."],
+        ],
+        3: [
+          ["1초에 440번 진동하는 국제 표준음은?", ["도(C)", "라(A)", "미(E)", "솔(G)"], 1, "A4 = 440Hz가 표준 조율 기준으로 널리 쓰인다."],
+          ["C에서 위로 온음 한 번 이동하면?", ["C#", "D", "E", "F"], 1, "C-D 사이는 온음이다."],
+          ["계이름은 무엇을 기준으로 달라지는가?", ["조성", "악기 크기", "연주 속도", "셈여림"], 0, "계이름은 조성 안에서의 기능적 이름이다."],
+        ],
+        4: [
+          ["이동도법에서 장조의 으뜸음 계이름은?", ["도", "레", "미", "파"], 0, "이동도법 장조에서는 으뜸음을 도로 부른다."],
+          ["고정도법에서 C는 항상?", ["도", "레", "미", "솔"], 0, "고정도법은 실제 음높이 C를 늘 도로 부른다."],
+          ["C-D-E-F-G-A-B 다음에 다시 C가 되는 관계는?", ["옥타브", "반음", "쉼표", "셈여림"], 0, "같은 이름이 높은 자리에서 반복되면 옥타브 관계다."],
+        ],
+      },
+      L2: {
+        1: [
+          ["4박을 둘로 나눈 2박짜리 음표는?", ["4분음표", "2분음표", "8분음표", "16분음표"], 1, "온음표 4박의 절반은 2분음표 2박이다."],
+          ["4분음표는 보통 몇 박으로 세는가?", ["1박", "2박", "3박", "4박"], 0, "4/4 기준에서 4분음표는 1박이다."],
+          ["온음표의 길이는?", ["1박", "2박", "3박", "4박"], 3, "온음표는 4박이다."],
+        ],
+        2: [
+          ["점4분음표는 몇 박인가?", ["1박", "1.5박", "2박", "3박"], 1, "점은 본 음표 길이의 절반을 더한다."],
+          ["8분음표 두 개는 몇 박인가?", ["0.5박", "1박", "1.5박", "2박"], 1, "8분음표 0.5박 두 개가 모이면 1박이다."],
+          ["온쉼표는 보통 무엇을 뜻하는가?", ["한 박 쉼", "두 박 쉼", "한 마디 전체 쉼", "반 박 쉼"], 2, "온쉼표는 박자표와 관계없이 한 마디 쉼으로 쓰일 수 있다."],
+        ],
+        3: [
+          ["16분음표 네 개는 몇 박인가?", ["0.5박", "1박", "2박", "4박"], 1, "16분음표 네 개는 4분음표 하나와 같다."],
+          ["점2분음표의 길이는?", ["2박", "3박", "4박", "6박"], 1, "2분음표 2박에 절반인 1박이 더해져 3박이다."],
+          ["셋잇단음표는 한 박을 보통 어떻게 나누는가?", ["둘", "셋", "넷", "여섯"], 1, "셋잇단음표는 한 박을 셋으로 균등하게 나눈다."],
+        ],
+        4: [
+          ["4/4 한 마디를 8분음표로 채우면 몇 개가 필요한가?", ["4개", "6개", "8개", "12개"], 2, "4박은 8분음표 8개와 같다."],
+          ["붙임줄의 핵심 기능은?", ["음 높이 변경", "길이 연결", "세기 증가", "빠르기 변경"], 1, "붙임줄은 같은 높이의 두 음 길이를 연결한다."],
+          ["쉼표가 만드는 음악적 기능은?", ["소리의 공백", "조성 변화", "음 높이 상승", "코드 전환"], 0, "쉼표는 소리가 나지 않는 시간을 정확히 표시한다."],
+        ],
+      },
+      L3: {
+        1: [
+          ["4/4박자에서 한 마디는 4분음표 몇 개 분량인가?", ["2개", "3개", "4개", "6개"], 2, "분자는 한 마디의 박 수, 분모는 박의 기준 음표를 뜻한다."],
+          ["3/4박자는 한 마디가 몇 박인가?", ["2박", "3박", "4박", "6박"], 1, "3/4는 4분음표가 한 마디에 3개다."],
+          ["마디를 나누는 세로선은?", ["마디선", "붙임줄", "이음줄", "도돌이표"], 0, "마디선은 박자 단위로 음악을 구획한다."],
+        ],
+        2: [
+          ["6/8박자의 기준 음표는?", ["4분음표", "8분음표", "2분음표", "16분음표"], 1, "분모 8은 8분음표가 기준이라는 뜻이다."],
+          ["2/4박자는 보통 몇 박자계인가?", ["2박자계", "3박자계", "4박자계", "5박자계"], 0, "2/4는 한 마디가 두 박으로 느껴진다."],
+          ["강약약 패턴이 자연스러운 박자는?", ["2/4", "3/4", "4/4", "6/8"], 1, "왈츠처럼 3/4는 강-약-약 흐름이 흔하다."],
+        ],
+        3: [
+          ["6/8박자는 홑박자? 겹박자?", ["홑박자", "겹박자", "혼합박자", "무박자"], 1, "6/8은 3분할된 큰 두 박으로 느끼는 겹박자다."],
+          ["4/4에서 보통 가장 강한 박은?", ["1박", "2박", "3박", "4박"], 0, "대부분의 4/4에서는 1박이 가장 강하다."],
+          ["혼합박자의 예로 알맞은 것은?", ["2/4", "3/4", "5/8", "4/4"], 2, "5/8은 2+3 또는 3+2로 묶이는 혼합박자다."],
+        ],
+        4: [
+          ["겹박자에서 한 박은 보통 몇 등분되는가?", ["2등분", "3등분", "4등분", "5등분"], 1, "겹박자의 큰 박은 셋으로 나뉜다."],
+          ["박자표의 위 숫자가 뜻하는 것은?", ["한 마디 박 수", "음 높이", "빠르기", "셈여림"], 0, "위 숫자는 한 마디 안의 박 수다."],
+          ["박자표의 아래 숫자가 뜻하는 것은?", ["조성", "기준 음표", "악기 수", "반복 횟수"], 1, "아래 숫자는 한 박으로 삼는 음표 종류다."],
+        ],
+      },
+      L4: {
+        1: [
+          ["'여리게'를 뜻하는 셈여림표는?", ["p", "f", "ff", "sfz"], 0, "p는 piano, 여리게다."],
+          ["'세게'를 뜻하는 셈여림표는?", ["pp", "mp", "f", "rit."], 2, "f는 forte, 세게다."],
+          ["알레그로는 무엇을 지시하는가?", ["빠르게", "매우 느리게", "조용히", "반복"], 0, "알레그로는 빠른 빠르기말이다."],
+        ],
+        2: [
+          ["여린 순서대로 배열한 것은?", ["f-p-pp-mf", "pp-p-mf-f", "mf-pp-f-p", "p-f-pp-mf"], 1, "pp가 가장 여리고 f가 더 세다."],
+          ["크레셴도의 의미는?", ["점점 크게", "점점 여리게", "즉시 정지", "한 옥타브 위"], 0, "크레셴도는 점점 크게다."],
+          ["디미누엔도의 의미는?", ["점점 여리게", "반복", "도약", "쉼"], 0, "디미누엔도는 점점 여리게다."],
+        ],
+        3: [
+          ["프레스토에 가장 가까운 뜻은?", ["매우 빠르게", "느리게", "보통 빠르기", "장중하게"], 0, "프레스토는 매우 빠른 빠르기말이다."],
+          ["라르고에 가장 가까운 뜻은?", ["매우 느리게", "빠르게", "점점 크게", "반음 올림"], 0, "라르고는 매우 느리고 폭넓게다."],
+          ["sfz는 보통 어떤 느낌인가?", ["갑자기 세게", "아주 여리게", "반복", "쉼"], 0, "sforzando는 특정 음을 갑자기 강하게 낸다."],
+        ],
+        4: [
+          ["ff는 f보다 어떻게 연주하는가?", ["더 세게", "더 여리게", "더 느리게", "더 짧게"], 0, "ff는 fortissimo, 매우 세게다."],
+          ["pp는 p보다 어떻게 연주하는가?", ["더 세게", "더 여리게", "더 빠르게", "같게"], 1, "pp는 pianissimo, 매우 여리게다."],
+          ["빠르기말과 셈여림표의 차이는?", ["속도와 세기", "높이와 길이", "조성과 박자", "반복과 종지"], 0, "빠르기말은 속도, 셈여림표는 소리의 세기를 지시한다."],
+        ],
+      },
+      L5: {
+        1: [
+          ["두 음 사이의 거리를 무엇이라 하는가?", ["음정", "박자", "쉼표", "조표"], 0, "음정은 두 음 사이의 거리다."],
+          ["같은 음 이름 사이의 음정은?", ["1도", "2도", "3도", "5도"], 0, "같은 음은 1도, 또는 유니즌이다."],
+          ["옥타브는 몇 도인가?", ["5도", "6도", "7도", "8도"], 3, "옥타브는 완전8도다."],
+        ],
+        2: [
+          ["'미-파' 사이는 온음? 반음?", ["온음", "반음", "장3도", "완전5도"], 1, "미-파와 시-도는 자연 반음이다."],
+          ["장3도는 반음 몇 개인가?", ["3개", "4개", "5개", "7개"], 1, "장3도는 반음 4개다."],
+          ["완전5도는 반음 몇 개인가?", ["5개", "6개", "7개", "8개"], 2, "완전5도는 반음 7개다."],
+        ],
+        3: [
+          ["단3도는 반음 몇 개인가?", ["2개", "3개", "4개", "5개"], 1, "단3도는 반음 3개다."],
+          ["증4도는 다른 말로?", ["트라이톤", "옥타브", "유니즌", "도미넌트"], 0, "증4도와 감5도는 트라이톤으로 불린다."],
+          ["완전8도는 반음 몇 개인가?", ["7개", "10개", "12개", "14개"], 2, "옥타브는 반음 12개다."],
+        ],
+        4: [
+          ["장3도의 전위 음정은?", ["단6도", "장6도", "완전4도", "단3도"], 0, "전위하면 숫자는 9가 되고 성질은 장↔단으로 바뀐다."],
+          ["완전5도의 전위 음정은?", ["완전4도", "장3도", "단6도", "증4도"], 0, "완전음정은 전위해도 완전으로 남는다."],
+          ["협화도가 가장 강한 예는?", ["완전5도", "증4도", "단2도", "장7도"], 0, "완전5도는 안정적인 완전협화 음정이다."],
+        ],
+      },
+      L6: {
+        1: [
+          ["다장조의 으뜸음은?", ["도(C)", "레(D)", "파(F)", "솔(G)"], 0, "다장조의 으뜸음은 C다."],
+          ["가단조는 다장조의 무엇인가?", ["나란한조", "딸림조", "버금딸림조", "전조"], 0, "가단조는 다장조와 조표를 공유하는 나란한조다."],
+          ["펜타토닉은 몇 음 음계인가?", ["4음", "5음", "6음", "7음"], 1, "penta는 다섯을 뜻한다."],
+        ],
+        2: [
+          ["장음계의 기본 음 수는?", ["5개", "6개", "7개", "8개"], 2, "장음계는 7개의 서로 다른 음으로 구성된다."],
+          ["다장조의 조표는?", ["샵 1개", "플랫 1개", "없음", "샵 3개"], 2, "다장조는 조표가 없다."],
+          ["자연단음계의 대표 예는?", ["A natural minor", "C lydian", "G mixolydian", "F major"], 0, "A natural minor는 가 자연단음계다."],
+        ],
+        3: [
+          ["메이저 스케일의 음으로만 쌓은 기본 코드들의 이름은?", ["다이아토닉 코드", "반음계 코드", "페달 포인트", "동형진행"], 0, "다이아토닉 코드는 해당 조의 음계 안에서 만든 코드다."],
+          ["5도권은 보통 어떤 관계를 따라 배열하는가?", ["완전5도", "장3도", "단2도", "옥타브"], 0, "5도권은 완전5도 진행 관계를 원형으로 배열한다."],
+          ["조표에서 샵이 늘어나는 방향은 대체로?", ["완전5도 위", "완전4도 위", "반음 아래", "장2도 아래"], 0, "샵 조표는 5도권을 따라 늘어난다."],
+        ],
+        4: [
+          ["장음계의 온음/반음 구조는?", ["온온반온온온반", "온반온반온반온", "반온온반온온온", "온온온반온반온"], 0, "장음계는 온-온-반-온-온-온-반 구조다."],
+          ["다장조에서 딸림음은?", ["C", "F", "G", "A"], 2, "다장조의 5번째 음인 G가 딸림음이다."],
+          ["관계조를 찾는 대표 기준은?", ["같은 조표", "같은 빠르기", "같은 셈여림", "같은 악기"], 0, "나란한조는 같은 조표를 공유한다."],
+        ],
+      },
+      L7: {
+        1: [
+          ["Major 3화음의 구성 음정은?", ["장3도+완전5도", "단3도+완전5도", "장3도+증5도", "단3도+감5도"], 0, "장3화음은 근음 위 장3도와 완전5도로 만든다."],
+          ["C 메이저 코드의 구성음은?", ["C-E-G", "C-Eb-G", "C-F-G", "D-F-A"], 0, "C장3화음은 C, E, G다."],
+          ["코드의 가장 아래 기준 음은?", ["근음", "딸림음", "이끎음", "경과음"], 0, "근음은 코드 이름의 기준이 되는 음이다."],
+        ],
+        2: [
+          ["다장조의 I 코드는?", ["C", "Dm", "F", "G7"], 0, "다장조의 I, 토닉 코드는 C다."],
+          ["다장조의 IV 코드는?", ["C", "F", "G", "Am"], 1, "F는 다장조의 IV, 서브도미넌트다."],
+          ["다장조의 V 코드는?", ["C", "F", "G", "Dm"], 2, "G는 다장조의 V, 도미넌트다."],
+        ],
+        3: [
+          ["V7 코드가 강하게 해결하려는 곳은?", ["I", "II", "IV", "VI"], 0, "도미넌트 세븐은 토닉으로 해결하려는 힘이 강하다."],
+          ["C장조의 도미넌트 세븐 코드는?", ["C7", "F7", "G7", "Am7"], 2, "C장조의 V7은 G7이다."],
+          ["I-IV-V 진행은 무엇을 만들기 좋나?", ["조성감", "무박", "반음계", "쉼표"], 0, "I-IV-V는 조성 중심을 강하게 만든다."],
+        ],
+        4: [
+          ["C장조의 완전종지에 해당하는 진행은?", ["G7-C", "C-F", "Am-Dm", "F-G"], 0, "V7-I는 완전종지의 핵심 진행이다."],
+          ["C-F-G7 세 코드를 모두 모으면 게임에서?", ["완전종지 승리", "페르마타 정지", "세금 납부", "카드 뽑기"], 0, "L7의 I-IV-V7 독점은 즉시 승리 조건이다."],
+          ["딸림7화음에서 7음이 만드는 긴장은?", ["토닉으로 해결", "항상 정지", "박자 삭제", "음표 길이 증가"], 0, "7음은 해결감을 만들며 토닉으로 진행하려 한다."],
+        ],
+      },
+    };
+
+    const QUIZZES = Object.entries(QUIZ_BANK).flatMap(([line, levels]) =>
+      Object.entries(levels).flatMap(([level, rows]) =>
+        rows.map((row, index) => ({
+          id: `${line.toLowerCase()}-${level}-${String(index + 1).padStart(2, "0")}`,
+          line,
+          level: Number(level),
+          type: "choice",
+          q: row[0],
+          choices: row[1],
+          answer: row[2],
+          explain: row[3],
+        }))
+      )
+    );
+
+    function cloneTileStates() {
+      return BOARD.map(() => ({ owner: null, building: 0, concert: false }));
+    }
+
+    function normalizePosition(position) {
+      return ((position % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
+    }
+
+    function randomSeed(seed) {
+      let value = Number(seed) || 1;
+      return function next() {
+        value = (value * 1664525 + 1013904223) >>> 0;
+        return value / 4294967296;
+      };
+    }
+
+    function pushLog(state, message) {
+      state.logs.unshift(message);
+      state.logs = state.logs.slice(0, 80);
+    }
+
+    function createGame(options = {}) {
+      const playerCount = Math.max(1, Math.min(4, Number(options.playerCount) || 4));
+      const botCount = Math.max(0, Math.min(playerCount - 1, Number(options.bots) || 0));
+      const humanCount = playerCount - botCount;
+      const seed = Number(options.seed) || Date.now();
+      const players = Array.from({ length: playerCount }, (_, index) => ({
+        id: index,
+        name: PLAYER_NAMES[index],
+        color: PLAYER_COLORS[index],
+        isBot: index >= humanCount,
+        cash: START_CASH,
+        position: 0,
+        properties: [],
+        bankrupt: false,
+        skipTurns: 0,
+        doubleStreak: 0,
+        effects: {
+          diceBonus: 0,
+          slowNext: 0,
+          tieNext: false,
+          tripletNext: false,
+          staccato: false,
+          finePass: 0,
+          fermataPass: 0,
+          rentDiscount: 1,
+          salaryBoost: 1,
+          tourReady: false,
+        },
+      }));
+      const state = {
+        players,
+        tiles: cloneTileStates(),
+        currentPlayer: 0,
+        turn: 1,
+        maxTurns: Number(options.maxTurns) || 30,
+        beat: 1,
+        dice: [0, 0],
+        cardIndex: 0,
+        pendingAction: null,
+        selectedTile: 0,
+        winner: null,
+        winReason: "",
+        logs: [],
+        seed,
+        rng: randomSeed(seed),
+      };
+      pushLog(state, `게임 시작: ${playerCount}명, 시작 자금 ${START_CASH}만₥`);
+      return state;
+    }
+
+    function rollDie(state) {
+      return Math.floor(state.rng() * 6) + 1;
+    }
+
+    function ownedTiles(state, playerIndex) {
+      return state.tiles
+        .map((tile, index) => ({ ...tile, id: index, board: BOARD[index] }))
+        .filter((tile) => tile.owner === playerIndex && tile.board.type === "property");
+    }
+
+    function totalAssets(state, playerIndex) {
+      const player = state.players[playerIndex];
+      const propertyValue = ownedTiles(state, playerIndex).reduce((sum, tile) => {
+        const price = tile.board.price || 0;
+        let build = 0;
+        for (let i = 1; i <= tile.building; i += 1) build += price * BUILDINGS[i].cost;
+        return sum + price + build;
+      }, 0);
+      return Math.round(player.cash + propertyValue);
+    }
+
+    function lineTiles(line) {
+      return BOARD.filter((tile) => tile.type === "property" && tile.line === line);
+    }
+
+    function hasLineMonopoly(state, playerIndex, line) {
+      const tiles = lineTiles(line);
+      return tiles.length > 0 && tiles.every((tile) => state.tiles[tile.id].owner === playerIndex);
+    }
+
+    function monopolyLines(state, playerIndex) {
+      return Object.keys(LINE_NAMES).filter((line) => hasLineMonopoly(state, playerIndex, line));
+    }
+
+    function checkBankruptcyWin(state) {
+      const active = state.players.filter((player) => !player.bankrupt);
+      if (active.length === 1) {
+        state.winner = active[0].id;
+        state.winReason = "파산 승리";
+        pushLog(state, `${active[0].name}의 파산 승리`);
+      }
+    }
+
+    function checkWin(state, playerIndex) {
+      if (state.winner !== null) return;
+      const cadenceTiles = [28, 29, 31];
+      if (cadenceTiles.every((tileId) => state.tiles[tileId].owner === playerIndex)) {
+        state.winner = playerIndex;
+        state.winReason = "완전종지 승리";
+        pushLog(state, `${state.players[playerIndex].name}: V7-I 케이던스 완성`);
+        return;
+      }
+      if (monopolyLines(state, playerIndex).length >= 3) {
+        state.winner = playerIndex;
+        state.winReason = "트리플 독점";
+        pushLog(state, `${state.players[playerIndex].name}: 서로 다른 3개 라인 독점`);
+      }
+    }
+
+    function payPlayer(state, fromIndex, toIndex, amount) {
+      const from = state.players[fromIndex];
+      const to = state.players[toIndex];
+      const payment = Math.max(0, Math.round(amount));
+      from.cash -= payment;
+      to.cash += payment;
+      if (from.cash < 0) {
+        from.bankrupt = true;
+        from.properties.forEach((tileId) => {
+          state.tiles[tileId].owner = null;
+          state.tiles[tileId].building = 0;
+          state.tiles[tileId].concert = false;
+        });
+        from.properties = [];
+        pushLog(state, `${from.name} 파산`);
+        checkBankruptcyWin(state);
+      }
+      return payment;
+    }
+
+    function payBank(state, playerIndex, amount) {
+      const player = state.players[playerIndex];
+      player.cash -= Math.round(amount);
+      if (player.cash < 0) {
+        player.bankrupt = true;
+        pushLog(state, `${player.name} 파산`);
+        checkBankruptcyWin(state);
+      }
+    }
+
+    function awardSalary(state, playerIndex, exact) {
+      const player = state.players[playerIndex];
+      const base = exact ? START_EXACT_SALARY : START_PASS_SALARY;
+      const multiplier = player.effects.salaryBoost || 1;
+      const amount = base * multiplier;
+      player.cash += amount;
+      player.effects.salaryBoost = 1;
+      pushLog(state, `${player.name}: 출발 ${exact ? "정확히 도착" : "통과"} +${amount}만₥`);
+    }
+
+    function movePlayer(state, playerIndex, steps, options = {}) {
+      const player = state.players[playerIndex];
+      if (!player || player.bankrupt || state.winner !== null) return player ? player.position : 0;
+      const start = player.position;
+      const raw = start + steps;
+      const target = normalizePosition(raw);
+      if (steps > 0 && raw >= BOARD_SIZE) awardSalary(state, playerIndex, target === 0);
+      player.position = target;
+      state.selectedTile = target;
+      pushLog(state, `${player.name}: ${steps >= 0 ? "+" : ""}${steps}칸 이동 -> ${BOARD[target].name}`);
+      if (options.resolve) resolveLanding(state, playerIndex, options);
+      return target;
+    }
+
+    function purchaseTile(state, playerIndex, tileId) {
+      const tile = BOARD[tileId];
+      const tileState = state.tiles[tileId];
+      const player = state.players[playerIndex];
+      if (!tile || tile.type !== "property" || tileState.owner !== null || player.cash < tile.price) return false;
+      player.cash -= tile.price;
+      tileState.owner = playerIndex;
+      player.properties.push(tileId);
+      pushLog(state, `${player.name}: ${tile.name} 구입 -${tile.price}만₥`);
+      checkWin(state, playerIndex);
+      return true;
+    }
+
+    function buildCost(tileId, nextLevel) {
+      const tile = BOARD[tileId];
+      if (!tile || tile.type !== "property" || nextLevel < 1 || nextLevel > 4) return 0;
+      return Math.round(tile.price * BUILDINGS[nextLevel].cost);
+    }
+
+    function buildOnTile(state, playerIndex, tileId, levels = 1, options = {}) {
+      const tile = BOARD[tileId];
+      const tileState = state.tiles[tileId];
+      const player = state.players[playerIndex];
+      if (!tile || tile.type !== "property" || tileState.owner !== playerIndex) return false;
+      const nextLevel = Math.min(4, tileState.building + levels);
+      if (nextLevel === tileState.building) return false;
+      if (!options.skipQuiz) {
+        state.pendingAction = { type: "quiz", playerIndex, tileId, nextLevel };
+        return false;
+      }
+      let cost = 0;
+      for (let level = tileState.building + 1; level <= nextLevel; level += 1) cost += buildCost(tileId, level);
+      if (player.cash < cost) return false;
+      player.cash -= cost;
+      tileState.building = nextLevel;
+      pushLog(state, `${player.name}: ${tile.name}에 ${BUILDINGS[nextLevel].name} 건설 -${cost}만₥`);
+      return true;
+    }
+
+    function calculateRent(state, tileId) {
+      const tile = BOARD[tileId];
+      const tileState = state.tiles[tileId];
+      if (!tile || tile.type !== "property" || tileState.owner === null) return 0;
+      let rent = tile.price * BUILDINGS[tileState.building].rent;
+      if (hasLineMonopoly(state, tileState.owner, tile.line)) rent *= 2;
+      if (tileState.concert) rent *= 2;
+      return Math.max(1, Math.round(rent));
+    }
+
+    function resolveLanding(state, playerIndex, options = {}) {
+      const player = state.players[playerIndex];
+      const tileId = player.position;
+      const tile = BOARD[tileId];
+      const tileState = state.tiles[tileId];
+      state.pendingAction = null;
+
+      if (tile.type === "property") {
+        if (tileState.owner === null) {
+          state.pendingAction = { type: "purchase", playerIndex, tileId };
+          if (options.autoPurchase) purchaseTile(state, playerIndex, tileId);
+        } else if (tileState.owner === playerIndex) {
+          state.pendingAction = { type: "build", playerIndex, tileId };
+        } else {
+          let rent = calculateRent(state, tileId);
+          if (player.effects.staccato) {
+            player.effects.staccato = false;
+            pushLog(state, `${player.name}: 스타카토로 ${tile.name} 통행료 면제`);
+          } else if (player.effects.finePass > 0) {
+            player.effects.finePass -= 1;
+            pushLog(state, `${player.name}: Fine 면제권으로 통행료 면제`);
+          } else {
+            if (player.effects.rentDiscount !== 1) {
+              rent = Math.max(1, Math.round(rent * player.effects.rentDiscount));
+              player.effects.rentDiscount = 1;
+            }
+            if (options.autoPay) {
+              const paid = payPlayer(state, playerIndex, tileState.owner, rent);
+              pushLog(state, `${player.name}: ${BOARD[tileId].name} 통행료 ${paid}만₥ 납부`);
+              tileState.concert = false;
+            } else {
+              state.pendingAction = { type: "rent", playerIndex, tileId, owner: tileState.owner, rent };
+            }
+          }
+        }
+      }
+
+      if (tile.type === "card") {
+        state.pendingAction = { type: "card", playerIndex, card: drawCard(state) };
+      }
+
+      if (tile.type === "stop") {
+        if (player.effects.fermataPass > 0) {
+          player.effects.fermataPass -= 1;
+          pushLog(state, `${player.name}: 페르마타 해제권으로 즉시 통과`);
+        } else {
+          player.skipTurns = 3;
+          pushLog(state, `${player.name}: 페르마타 섬 3턴 정지`);
+        }
+      }
+
+      if (tile.type === "warp") {
+        if (tile.effect === "octaveUp") movePlayer(state, playerIndex, 8, { resolve: true, autoPay: options.autoPay, autoPurchase: options.autoPurchase });
+        if (tile.effect === "dc") {
+          player.position = 0;
+          awardSalary(state, playerIndex, true);
+          pushLog(state, `${player.name}: D.C.로 출발점 이동`);
+        }
+      }
+
+      if (tile.type === "tax") {
+        const tax = Math.max(1, Math.round(player.cash * 0.1));
+        payBank(state, playerIndex, tax);
+        pushLog(state, `${player.name}: 저작권료 ${tax}만₥ 납부`);
+      }
+
+      if (tile.type === "tour") {
+        player.effects.tourReady = true;
+        pushLog(state, `${player.name}: 월드 투어 예약`);
+      }
+
+      if (tile.type === "concert") {
+        state.pendingAction = { type: "concert", playerIndex };
+      }
+
+      checkWin(state, playerIndex);
+      return state.pendingAction;
+    }
+
+    function drawCard(state) {
+      const card = CARDS[state.cardIndex % CARDS.length];
+      state.cardIndex += 1;
+      return card;
+    }
+
+    function applyCard(state, playerIndex, card, options = {}) {
+      const player = state.players[playerIndex];
+      const effect = card.effect;
+      pushLog(state, `${player.name}: ${card.title} - ${card.lesson}`);
+      switch (effect.type) {
+        case "moveTo":
+          player.position = effect.target;
+          state.selectedTile = effect.target;
+          if (options.resolve) resolveLanding(state, playerIndex, options);
+          break;
+        case "moveToStart":
+          player.position = 0;
+          awardSalary(state, playerIndex, false);
+          break;
+        case "moveBy":
+          movePlayer(state, playerIndex, effect.steps, options);
+          break;
+        case "clearBad":
+          player.skipTurns = 0;
+          player.effects.slowNext = 0;
+          player.effects.rentDiscount = 1;
+          break;
+        case "doubleMove":
+          player.effects.tieNext = true;
+          break;
+        case "triplet":
+          player.effects.tripletNext = true;
+          break;
+        case "diceBonus":
+          player.effects.diceBonus += effect.value;
+          break;
+        case "slowOpponent": {
+          const target = state.players.find((candidate) => candidate.id !== playerIndex && !candidate.bankrupt);
+          if (target) target.effects.slowNext += effect.value;
+          break;
+        }
+        case "concertRent":
+          state.pendingAction = { type: "concert", playerIndex };
+          break;
+        case "rentDiscount":
+          player.effects.rentDiscount = effect.value;
+          break;
+        case "staccato":
+          player.effects.staccato = true;
+          break;
+        case "finePass":
+          player.effects.finePass += 1;
+          break;
+        case "restTurns":
+          player.skipTurns += effect.value;
+          break;
+        case "fermataPass":
+          player.effects.fermataPass += 1;
+          break;
+        case "cash":
+          player.cash += effect.amount;
+          if (player.cash < 0) {
+            player.bankrupt = true;
+            checkBankruptcyWin(state);
+          }
+          break;
+        case "royalty":
+          player.cash += ownedTiles(state, playerIndex).length * effect.amount;
+          break;
+        case "salaryBoost":
+          player.effects.salaryBoost = 2;
+          break;
+        default:
+          break;
+      }
+      checkWin(state, playerIndex);
+      return state;
+    }
+
+    function quizFor(line, level, state) {
+      const pool = QUIZZES.filter((quiz) => quiz.line === line && quiz.level === level);
+      if (pool.length === 0) return QUIZZES[0];
+      return pool[Math.floor(state.rng() * pool.length)];
+    }
+
+    function answerQuiz(quiz, choiceIndex) {
+      const correct = Number(choiceIndex) === quiz.answer;
+      return {
+        correct,
+        answer: quiz.choices[quiz.answer],
+        explain: quiz.explain,
+      };
+    }
+
+    function advanceTurn(state) {
+      if (state.winner !== null) return;
+      let next = state.currentPlayer;
+      for (let i = 0; i < state.players.length; i += 1) {
+        next = (next + 1) % state.players.length;
+        if (!state.players[next].bankrupt) break;
+      }
+      if (next <= state.currentPlayer) {
+        state.turn += 1;
+        state.beat = ((state.beat % 4) + 1);
+      }
+      state.currentPlayer = next;
+      state.pendingAction = null;
+      if (state.turn > state.maxTurns) {
+        const winner = state.players
+          .filter((player) => !player.bankrupt)
+          .map((player) => ({ id: player.id, assets: totalAssets(state, player.id) }))
+          .sort((a, b) => b.assets - a.assets)[0];
+        if (winner) {
+          state.winner = winner.id;
+          state.winReason = "총자산 승리";
+          pushLog(state, `${state.players[winner.id].name}: 총자산 1위`);
+        }
+      }
+    }
+
+    function takeTurnWithRoll(state, playerIndex, dice = null, options = {}) {
+      const player = state.players[playerIndex];
+      if (state.winner !== null || player.bankrupt) return null;
+      const rolled = dice || [rollDie(state), rollDie(state)];
+      state.dice = rolled;
+      const isDouble = rolled[0] === rolled[1];
+
+      if (player.skipTurns > 0) {
+        if (isDouble || player.effects.fermataPass > 0) {
+          if (player.effects.fermataPass > 0) player.effects.fermataPass -= 1;
+          player.skipTurns = 0;
+          pushLog(state, `${player.name}: 페르마타 탈출`);
+        } else {
+          player.skipTurns -= 1;
+          pushLog(state, `${player.name}: 페르마타에서 쉼, 남은 ${player.skipTurns}턴`);
+          advanceTurn(state);
+          return rolled;
+        }
+      }
+
+      if (isDouble) player.doubleStreak += 1;
+      else player.doubleStreak = 0;
+
+      if (player.doubleStreak >= 3) {
+        player.position = 8;
+        player.skipTurns = 3;
+        player.doubleStreak = 0;
+        pushLog(state, `${player.name}: 3연속 더블로 페르마타 섬 직행`);
+        return rolled;
+      }
+
+      let steps = rolled[0] + rolled[1] + player.effects.diceBonus + player.effects.slowNext;
+      if (player.effects.tieNext) {
+        const extra = rollDie(state) + rollDie(state);
+        steps += extra;
+        player.effects.tieNext = false;
+        pushLog(state, `${player.name}: 붙임줄 추가 이동 +${extra}`);
+      }
+      if (player.effects.tripletNext) {
+        const third = rollDie(state);
+        const bestTwo = [rolled[0], rolled[1], third].sort((a, b) => b - a).slice(0, 2);
+        steps = bestTwo[0] + bestTwo[1] + player.effects.diceBonus + player.effects.slowNext;
+        player.effects.tripletNext = false;
+        pushLog(state, `${player.name}: 셋잇단음표 ${rolled[0]}, ${rolled[1]}, ${third} 중 ${bestTwo.join("+")} 선택`);
+      }
+      player.effects.diceBonus = 0;
+      player.effects.slowNext = 0;
+      steps = Math.max(1, steps);
+      movePlayer(state, playerIndex, steps, { resolve: true, ...options });
+      return rolled;
+    }
+
+    function setConcertTile(state, playerIndex, tileId) {
+      const tile = BOARD[tileId];
+      const tileState = state.tiles[tileId];
+      if (!tile || tile.type !== "property" || tileState.owner !== playerIndex) return false;
+      tileState.concert = true;
+      pushLog(state, `${state.players[playerIndex].name}: ${tile.name}에 ff 마크`);
+      return true;
+    }
+
+    function moveToTile(state, playerIndex, tileId, options = {}) {
+      const player = state.players[playerIndex];
+      player.position = normalizePosition(tileId);
+      player.effects.tourReady = false;
+      state.selectedTile = player.position;
+      pushLog(state, `${player.name}: 월드 투어로 ${BOARD[player.position].name} 이동`);
+      if (options.resolve) resolveLanding(state, playerIndex, options);
+    }
+
+    global.MusicMarble = {
+      START_CASH,
+      START_PASS_SALARY,
+      START_EXACT_SALARY,
+      BOARD,
+      CARDS,
+      QUIZZES,
+      BUILDINGS,
+      LINE_NAMES,
+      PLAYER_COLORS,
+      createGame,
+      rollDie,
+      takeTurnWithRoll,
+      movePlayer,
+      moveToTile,
+      resolveLanding,
+      purchaseTile,
+      buildOnTile,
+      buildCost,
+      calculateRent,
+      applyCard,
+      drawCard,
+      answerQuiz,
+      quizFor,
+      advanceTurn,
+      ownedTiles,
+      totalAssets,
+      hasLineMonopoly,
+      monopolyLines,
+      setConcertTile,
+    };
+  })(window);
+  </script>
+
+  <script id="music-marble-ui">
+  (function bootMusicMarbleUI() {
+    "use strict";
+
+    const MM = window.MusicMarble;
+    const els = {};
+    let state = null;
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function formatMoney(value) {
+      return `${Math.round(value)}만₥`;
+    }
+
+    function tileGridPosition(id) {
+      if (id <= 8) return { row: 9, col: 9 - id };
+      if (id <= 16) return { row: 17 - id, col: 1 };
+      if (id <= 24) return { row: 1, col: id - 15 };
+      return { row: id - 23, col: 9 };
+    }
+
+    function init() {
+      [
+        "board", "centerPanel", "currentPlayerName", "turnPill", "dieA", "dieB", "rollButton",
+        "endTurnButton", "playersPanel", "winnerBadge", "tileNumber", "inspectorBody",
+        "actionBody", "phaseLabel", "logList", "modal", "modalTitle", "modalBody",
+        "playerCount", "botCount", "turnLimit", "seedInput", "startGame", "resetGame",
+        "quickRules", "beatMeter",
+      ].forEach((id) => {
+        els[id] = byId(id);
+      });
+      renderBeatMeter();
+      bindEvents();
+      newGame();
+    }
+
+    function bindEvents() {
+      els.startGame.addEventListener("click", newGame);
+      els.resetGame.addEventListener("click", newGame);
+      els.rollButton.addEventListener("click", () => {
+        if (!state || state.winner !== null) return;
+        const player = state.players[state.currentPlayer];
+        if (player.effects.tourReady && !player.isBot) {
+          showTourChoices(player.id);
+          return;
+        }
+        takeHumanTurn();
+      });
+      els.endTurnButton.addEventListener("click", () => {
+        MM.advanceTurn(state);
+        render();
+        maybeRunBot();
+      });
+      els.quickRules.addEventListener("click", showRules);
+      els.modal.addEventListener("click", (event) => {
+        if (event.target === els.modal) closeModal();
+      });
+    }
+
+    function newGame() {
+      const playerCount = Number(els.playerCount.value);
+      const botCount = Math.min(Number(els.botCount.value), playerCount - 1);
+      els.botCount.value = String(botCount);
+      state = MM.createGame({
+        playerCount,
+        bots: botCount,
+        maxTurns: Number(els.turnLimit.value),
+        seed: Number(els.seedInput.value) || Date.now(),
+      });
+      state.selectedTile = 0;
+      render();
+      maybeRunBot();
+    }
+
+    function render() {
+      renderBoard();
+      renderPlayers();
+      renderCenter();
+      renderInspector();
+      renderActions();
+      renderLogs();
+    }
+
+    function renderBeatMeter() {
+      els.beatMeter.innerHTML = "";
+      for (let i = 1; i <= 4; i += 1) {
+        const beat = document.createElement("span");
+        beat.className = "beat";
+        beat.dataset.beat = i;
+        els.beatMeter.appendChild(beat);
+      }
+    }
+
+    function renderBoard() {
+      els.board.innerHTML = "";
+      MM.BOARD.forEach((tile) => {
+        const pos = tileGridPosition(tile.id);
+        const stateTile = state.tiles[tile.id];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `tile ${tile.kind === "corner" ? "corner" : ""} ${tile.type === "card" ? "card-tile" : ""} ${["stop", "warp", "tour", "concert", "tax"].includes(tile.type) ? "special" : ""}`;
+        button.style.gridColumn = pos.col;
+        button.style.gridRow = pos.row;
+        button.dataset.tileId = tile.id;
+        if (tile.line) button.dataset.line = tile.line;
+        if (stateTile.owner !== null) button.dataset.owner = stateTile.owner;
+        button.setAttribute("aria-label", `${tile.id}번 ${tile.name}`);
+        button.innerHTML = `
+          <span class="stripe"></span>
+          <span class="tile-main">
+            <span class="tile-name">${tile.mark ? `${tile.mark} ` : ""}${tile.name}</span>
+          </span>
+          <span class="tile-meta">
+            <span>#${tile.id}</span>
+            <span>${tile.price ? formatMoney(tile.price) : tile.type === "card" ? "CARD" : tile.type.toUpperCase()}</span>
+          </span>
+          <span class="tokens"></span>
+        `;
+        const tokenWrap = button.querySelector(".tokens");
+        state.players.forEach((player) => {
+          if (!player.bankrupt && player.position === tile.id) {
+            const token = document.createElement("span");
+            token.className = `token p${player.id}`;
+            token.title = player.name;
+            tokenWrap.appendChild(token);
+          }
+        });
+        button.addEventListener("click", () => {
+          state.selectedTile = tile.id;
+          renderInspector();
+        });
+        els.board.appendChild(button);
+      });
+    }
+
+    function renderPlayers() {
+      els.playersPanel.innerHTML = "";
+      state.players.forEach((player) => {
+        const card = document.createElement("article");
+        card.className = `player-card ${player.id === state.currentPlayer ? "active" : ""}`;
+        const lineCount = MM.monopolyLines(state, player.id).length;
+        card.innerHTML = `
+          <div class="player-title">
+            <span><span class="player-color" style="background:${player.color}"></span>${player.name}</span>
+            <span class="tag">${player.isBot ? "AI" : "HOTSEAT"}</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><b>${formatMoney(player.cash)}</b><span>현금</span></div>
+            <div class="stat"><b>${player.properties.length}</b><span>보유칸</span></div>
+            <div class="stat"><b>${lineCount}</b><span>독점</span></div>
+          </div>
+          <div class="tag-row">
+            <span class="tag">위치 #${player.position}</span>
+            ${player.skipTurns ? `<span class="tag">정지 ${player.skipTurns}</span>` : ""}
+            ${player.effects.finePass ? `<span class="tag">Fine ${player.effects.finePass}</span>` : ""}
+            ${player.effects.fermataPass ? `<span class="tag">해제권 ${player.effects.fermataPass}</span>` : ""}
+            ${player.effects.salaryBoost > 1 ? `<span class="tag">크레셴도</span>` : ""}
+            ${player.bankrupt ? `<span class="tag">파산</span>` : ""}
+          </div>
+        `;
+        els.playersPanel.appendChild(card);
+      });
+      els.winnerBadge.textContent = state.winner !== null ? `${state.players[state.winner].name} 승리` : "";
+    }
+
+    function renderCenter() {
+      const player = state.players[state.currentPlayer];
+      els.currentPlayerName.textContent = state.winner !== null
+        ? `${state.players[state.winner].name} 승리`
+        : `${player.name} 차례`;
+      els.turnPill.textContent = `${state.turn}/${state.maxTurns}턴 · ${state.beat}박`;
+      els.dieA.textContent = state.dice[0] || "-";
+      els.dieB.textContent = state.dice[1] || "-";
+      els.rollButton.disabled = state.winner !== null || Boolean(state.pendingAction) || player.isBot;
+      els.endTurnButton.disabled = state.winner !== null || Boolean(state.pendingAction) || player.isBot;
+      els.beatMeter.querySelectorAll(".beat").forEach((beat) => {
+        beat.classList.toggle("active", Number(beat.dataset.beat) <= state.beat);
+      });
+    }
+
+    function renderInspector() {
+      const tile = MM.BOARD[state.selectedTile || 0];
+      const tileState = state.tiles[tile.id];
+      els.tileNumber.textContent = `#${tile.id}`;
+      const owner = tileState.owner !== null ? state.players[tileState.owner].name : "없음";
+      const rent = tile.type === "property" && tileState.owner !== null ? MM.calculateRent(state, tile.id) : 0;
+      els.inspectorBody.innerHTML = `
+        <h3>${tile.mark ? `${tile.mark} ` : ""}${tile.name}</h3>
+        <p>${tile.lesson}</p>
+        <div class="tag-row">
+          <span class="tag">${tile.type}</span>
+          ${tile.line ? `<span class="tag">${MM.LINE_NAMES[tile.line]}</span>` : ""}
+          ${tile.price ? `<span class="tag">가격 ${formatMoney(tile.price)}</span>` : ""}
+          ${tileState.building ? `<span class="tag">${MM.BUILDINGS[tileState.building].name}</span>` : ""}
+          ${rent ? `<span class="tag">통행료 ${formatMoney(rent)}</span>` : ""}
+          ${tileState.concert ? `<span class="tag">ff 적용</span>` : ""}
+        </div>
+        <p class="asset-note">소유자: ${owner}</p>
+      `;
+    }
+
+    function renderActions() {
+      const action = state.pendingAction;
+      const player = state.players[state.currentPlayer];
+      els.phaseLabel.textContent = state.winner !== null ? state.winReason : action ? action.type : "대기";
+
+      if (state.winner !== null) {
+        els.actionBody.innerHTML = `
+          <h3>${state.players[state.winner].name}</h3>
+          <p>${state.winReason}입니다. 총자산 ${formatMoney(MM.totalAssets(state, state.winner))}</p>
+          <div class="action-row"><button class="btn primary" type="button" data-action="new">새 게임</button></div>
+        `;
+        els.actionBody.querySelector("[data-action='new']").addEventListener("click", newGame);
+        return;
+      }
+
+      if (!action) {
+        els.actionBody.innerHTML = `
+          <p>${player.name}의 턴입니다. 주사위를 굴려 음악 기호의 의미대로 이동하세요.</p>
+          <div class="tag-row">
+            <span class="tag">현금 ${formatMoney(player.cash)}</span>
+            <span class="tag">위치 ${MM.BOARD[player.position].name}</span>
+            ${player.effects.tourReady ? `<span class="tag">월드 투어 대기</span>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      if (action.type === "purchase") {
+        const tile = MM.BOARD[action.tileId];
+        els.actionBody.innerHTML = `
+          <h3>${tile.name} 구입</h3>
+          <p>${tile.lesson}</p>
+          <div class="action-row">
+            <button class="btn primary" type="button" data-action="buy">구입 ${formatMoney(tile.price)}</button>
+            <button class="btn ghost" type="button" data-action="skip">넘기기</button>
+          </div>
+        `;
+        els.actionBody.querySelector("[data-action='buy']").addEventListener("click", () => {
+          MM.purchaseTile(state, action.playerIndex, action.tileId);
+          state.pendingAction = null;
+          MM.advanceTurn(state);
+          render();
+          maybeRunBot();
+        });
+        els.actionBody.querySelector("[data-action='skip']").addEventListener("click", () => {
+          state.pendingAction = null;
+          MM.advanceTurn(state);
+          render();
+          maybeRunBot();
+        });
+        return;
+      }
+
+      if (action.type === "build") {
+        const tile = MM.BOARD[action.tileId];
+        const currentLevel = state.tiles[action.tileId].building;
+        const nextLevel = Math.min(4, currentLevel + 1);
+        if (currentLevel >= 4) {
+          els.actionBody.innerHTML = `<p>${tile.name}은 이미 랜드마크입니다.</p><button class="btn primary" type="button" data-action="end">턴 종료</button>`;
+          els.actionBody.querySelector("[data-action='end']").addEventListener("click", finishAction);
+          return;
+        }
+        els.actionBody.innerHTML = `
+          <h3>${tile.name} 건설</h3>
+          <p>${MM.BUILDINGS[nextLevel].name}을 올리려면 ${MM.LINE_NAMES[tile.line]} Lv.${nextLevel} 퀴즈를 맞혀야 합니다.</p>
+          <div class="action-row">
+            <button class="btn gold" type="button" data-action="quiz">퀴즈 풀고 건설 ${formatMoney(MM.buildCost(action.tileId, nextLevel))}</button>
+            <button class="btn ghost" type="button" data-action="end">턴 종료</button>
+          </div>
+        `;
+        els.actionBody.querySelector("[data-action='quiz']").addEventListener("click", () => openBuildQuiz(action.playerIndex, action.tileId, nextLevel));
+        els.actionBody.querySelector("[data-action='end']").addEventListener("click", finishAction);
+        return;
+      }
+
+      if (action.type === "rent") {
+        const tile = MM.BOARD[action.tileId];
+        els.actionBody.innerHTML = `
+          <h3>${tile.name} 통행료</h3>
+          <p>${state.players[action.owner].name}에게 ${formatMoney(action.rent)}를 납부합니다. 퀴즈 찬스로 맞히면 반액입니다.</p>
+          <div class="action-row">
+            <button class="btn primary" type="button" data-action="pay">납부</button>
+            <button class="btn gold" type="button" data-action="quiz">퀴즈 찬스</button>
+          </div>
+        `;
+        els.actionBody.querySelector("[data-action='pay']").addEventListener("click", () => {
+          MM.resolveLanding(state, action.playerIndex, { autoPay: true });
+          state.pendingAction = null;
+          MM.advanceTurn(state);
+          render();
+          maybeRunBot();
+        });
+        els.actionBody.querySelector("[data-action='quiz']").addEventListener("click", () => openRentQuiz(action));
+        return;
+      }
+
+      if (action.type === "card") {
+        showCard(action.card, () => {
+          MM.applyCard(state, action.playerIndex, action.card, { resolve: true });
+          if (state.pendingAction && state.pendingAction.type === "concert") {
+            closeModal();
+            render();
+            return;
+          }
+          state.pendingAction = null;
+          closeModal();
+          MM.advanceTurn(state);
+          render();
+          maybeRunBot();
+        });
+        return;
+      }
+
+      if (action.type === "concert") {
+        const mine = MM.ownedTiles(state, action.playerIndex);
+        els.actionBody.innerHTML = `
+          <h3>그랜드 콘서트홀</h3>
+          <p>내 칸 하나에 ff 마크를 붙여 다음 통행료를 x2로 만듭니다.</p>
+          <div class="action-row">
+            ${mine.map((tile) => `<button class="btn gold" type="button" data-tile="${tile.id}">#${tile.id} ${tile.board.name}</button>`).join("") || "<span class='tag'>보유 칸 없음</span>"}
+            <button class="btn ghost" type="button" data-action="end">넘기기</button>
+          </div>
+        `;
+        els.actionBody.querySelectorAll("[data-tile]").forEach((button) => {
+          button.addEventListener("click", () => {
+            MM.setConcertTile(state, action.playerIndex, Number(button.dataset.tile));
+            finishAction();
+          });
+        });
+        els.actionBody.querySelector("[data-action='end']").addEventListener("click", finishAction);
+      }
+    }
+
+    function renderLogs() {
+      els.logList.innerHTML = state.logs.map((item) => `<div class="log-item">${item}</div>`).join("");
+    }
+
+    function takeHumanTurn() {
+      const player = state.players[state.currentPlayer];
+      if (player.effects.tourReady) {
+        showTourChoices(player.id);
+        return;
+      }
+      MM.takeTurnWithRoll(state, state.currentPlayer);
+      render();
+      if (!state.pendingAction && state.winner === null) {
+        if (state.dice[0] !== state.dice[1]) MM.advanceTurn(state);
+        render();
+        maybeRunBot();
+      }
+    }
+
+    function finishAction() {
+      state.pendingAction = null;
+      MM.advanceTurn(state);
+      render();
+      maybeRunBot();
+    }
+
+    function openBuildQuiz(playerIndex, tileId, nextLevel) {
+      const tile = MM.BOARD[tileId];
+      const quiz = MM.quizFor(tile.line, nextLevel, state);
+      showQuiz(quiz, (result) => {
+        if (result.correct) {
+          MM.buildOnTile(state, playerIndex, tileId, 1, { skipQuiz: true });
+        } else {
+          state.logs.unshift(`${state.players[playerIndex].name}: 건설 퀴즈 오답 - ${result.answer}`);
+        }
+        closeModal();
+        finishAction();
+      });
+    }
+
+    function openRentQuiz(action) {
+      const tile = MM.BOARD[action.tileId];
+      const level = Math.max(1, state.tiles[action.tileId].building || 1);
+      const quiz = MM.quizFor(tile.line, Math.min(4, level), state);
+      showQuiz(quiz, (result) => {
+        const rent = result.correct ? Math.ceil(action.rent / 2) : action.rent;
+        MM.resolveLanding(state, action.playerIndex, { autoPay: false });
+        state.pendingAction = null;
+        const paid = payRentDirect(action.playerIndex, action.owner, rent);
+        state.logs.unshift(`${state.players[action.playerIndex].name}: 퀴즈 ${result.correct ? "정답" : "오답"}, 통행료 ${formatMoney(paid)} 납부`);
+        closeModal();
+        finishAction();
+      });
+    }
+
+    function payRentDirect(fromIndex, toIndex, rent) {
+      const before = state.players[fromIndex].cash;
+      state.players[fromIndex].cash -= rent;
+      state.players[toIndex].cash += rent;
+      if (state.players[fromIndex].cash < 0) state.players[fromIndex].bankrupt = true;
+      return before - state.players[fromIndex].cash;
+    }
+
+    function showQuiz(quiz, onDone) {
+      els.modalTitle.textContent = `${MM.LINE_NAMES[quiz.line]} Lv.${quiz.level}`;
+      els.modalBody.innerHTML = `
+        <p><b>${quiz.q}</b></p>
+        <div class="choice-grid">
+          ${quiz.choices.map((choice, index) => `<button type="button" data-choice="${index}">${index + 1}. ${choice}</button>`).join("")}
+        </div>
+        <p class="asset-note" id="quizExplain"></p>
+      `;
+      els.modal.classList.add("open");
+      els.modalBody.querySelectorAll("[data-choice]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const result = MM.answerQuiz(quiz, Number(button.dataset.choice));
+          button.classList.add(result.correct ? "correct" : "wrong");
+          els.modalBody.querySelector("#quizExplain").textContent = `${result.correct ? "정답" : "오답"}: ${result.explain}`;
+          els.modalBody.querySelectorAll("[data-choice]").forEach((item) => { item.disabled = true; });
+          const next = document.createElement("button");
+          next.type = "button";
+          next.className = "btn primary";
+          next.textContent = "확인";
+          next.addEventListener("click", () => onDone(result));
+          els.modalBody.appendChild(next);
+        }, { once: true });
+      });
+    }
+
+    function showCard(card, onApply) {
+      els.modalTitle.textContent = "황금음표 카드";
+      els.modalBody.innerHTML = `
+        <div class="card-preview">
+          <b>${card.title}</b>
+          <p>${card.text}</p>
+          <p class="asset-note">${card.lesson}</p>
+        </div>
+        <button class="btn primary" type="button" data-action="apply">카드 적용</button>
+      `;
+      els.modal.classList.add("open");
+      els.modalBody.querySelector("[data-action='apply']").addEventListener("click", onApply, { once: true });
+    }
+
+    function showRules() {
+      els.modalTitle.textContent = "뮤직 마블 규칙";
+      els.modalBody.innerHTML = `
+        <p>출발 통과 +20만₥, 정확히 도착 +30만₥. 땅을 사고, 퀴즈를 맞혀 건물을 올리고, 통행료를 징수합니다.</p>
+        <p>페르마타 섬은 3턴 정지, D.S.는 세뇨 칸, To Coda는 코다 칸, D.C.는 출발점으로 이동합니다.</p>
+        <p>서로 다른 라인 3개 독점, 파산, 총자산 1위, 또는 C-F-G7 완전종지를 만들면 승리합니다.</p>
+        <button class="btn primary" type="button" data-action="close">확인</button>
+      `;
+      els.modal.classList.add("open");
+      els.modalBody.querySelector("[data-action='close']").addEventListener("click", closeModal);
+    }
+
+    function showTourChoices(playerIndex) {
+      els.actionBody.innerHTML = `
+        <h3>월드 투어</h3>
+        <p>이동할 칸을 선택하세요.</p>
+        <div class="action-row">
+          ${MM.BOARD.map((tile) => `<button class="btn ghost" type="button" data-tour="${tile.id}">#${tile.id} ${tile.name}</button>`).join("")}
+        </div>
+      `;
+      els.actionBody.querySelectorAll("[data-tour]").forEach((button) => {
+        button.addEventListener("click", () => {
+          MM.moveToTile(state, playerIndex, Number(button.dataset.tour), { resolve: true });
+          render();
+          if (!state.pendingAction) finishAction();
+        });
+      });
+    }
+
+    function closeModal() {
+      els.modal.classList.remove("open");
+    }
+
+    function maybeRunBot() {
+      if (!state || state.winner !== null) return;
+      const player = state.players[state.currentPlayer];
+      if (!player.isBot || state.pendingAction) return;
+      setTimeout(runBotTurn, 450);
+    }
+
+    function runBotTurn() {
+      const player = state.players[state.currentPlayer];
+      if (!player || !player.isBot || state.winner !== null) return;
+      if (player.effects.tourReady) {
+        const target = MM.BOARD.find((tile) => tile.type === "property" && state.tiles[tile.id].owner === null && tile.price <= player.cash);
+        MM.moveToTile(state, player.id, target ? target.id : 0, { resolve: true, autoPay: true, autoPurchase: true });
+      } else {
+        MM.takeTurnWithRoll(state, player.id, null, { autoPay: true, autoPurchase: true });
+      }
+      handleBotPending();
+      if (!state.pendingAction && state.winner === null) MM.advanceTurn(state);
+      render();
+      maybeRunBot();
+    }
+
+    function handleBotPending() {
+      const action = state.pendingAction;
+      if (!action) return;
+      const player = state.players[action.playerIndex];
+      if (!player.isBot) return;
+      if (action.type === "purchase") {
+        const tile = MM.BOARD[action.tileId];
+        if (player.cash > tile.price + 12) MM.purchaseTile(state, player.id, action.tileId);
+        state.pendingAction = null;
+      }
+      if (action.type === "build") {
+        MM.buildOnTile(state, player.id, action.tileId, 1, { skipQuiz: true });
+        state.pendingAction = null;
+      }
+      if (action.type === "rent") {
+        MM.resolveLanding(state, player.id, { autoPay: true });
+        state.pendingAction = null;
+      }
+      if (action.type === "card") {
+        MM.applyCard(state, player.id, action.card, { resolve: true, autoPay: true, autoPurchase: true });
+        if (state.pendingAction && state.pendingAction.playerIndex === player.id) handleBotPending();
+      }
+      if (action.type === "concert") {
+        const mine = MM.ownedTiles(state, player.id);
+        if (mine[0]) MM.setConcertTile(state, player.id, mine[0].id);
+        state.pendingAction = null;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  })();
+  </script>
+</body>
+</html>
